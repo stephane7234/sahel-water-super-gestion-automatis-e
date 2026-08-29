@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160" width="100%" height="100%">
+  <defs>
+    <linearGradient id="blueMain" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e3a8a" />
+      <stop offset="100%" stop-color="#172554" />
+    </linearGradient>
+    <linearGradient id="slateGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#64748b" />
+      <stop offset="100%" stop-color="#94a3b8" />
+    </linearGradient>
+    <linearGradient id="lightBlue" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#0284c7" />
+    </linearGradient>
+  </defs>
+
+  <rect x="0" y="0" width="40" height="40" fill="url(#blueMain)" />
+  <rect x="40" y="0" width="55" height="24" fill="url(#slateGrad)" opacity="0.6" />
+  <rect x="95" y="0" width="45" height="16" fill="url(#blueMain)" />
+  <rect x="140" y="0" width="60" height="24" fill="url(#lightBlue)" opacity="0.8" />
+
+  <rect x="0" y="40" width="24" height="55" fill="url(#slateGrad)" opacity="0.6" />
+  <rect x="0" y="95" width="16" height="45" fill="fill:#1e3a8a" />
+  <rect x="0" y="140" width="24" height="20" fill="url(#lightBlue)" opacity="0.8" />
+
+  <rect x="26" y="26" width="36" height="36" fill="#cbd5e1" opacity="0.75" />
+  <rect x="40" y="40" width="26" height="26" fill="url(#blueMain)" />
+  <rect x="14" y="66" width="16" height="16" fill="url(#blueMain)" />
+  <rect x="66" y="14" width="16" height="16" fill="url(#blueMain)" />
+  <rect x="4" y="4" width="12" height="12" fill="#ffffff" opacity="0.4" />
+</svg>

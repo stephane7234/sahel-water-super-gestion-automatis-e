@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="fr" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sahel Water - Gestion des Stagiaires & Vérification d'Attestations</title>
+  
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0055b8">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+
+  <!-- Tailwind CSS & Font Awesome (Icônes standard) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              blue: '#0055b8',
+              dark: '#0a2540',
+              cyan: '#00a3e8',
+              slate: '#1e293b'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Librairies QR Code & PDF & Excel -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+  <!-- Feuille de style personnalisée -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased flex flex-col min-h-screen">
+
+  <!-- CONTENEUR DES NOTIFICATIONS -->
+  <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full"></div>
+
+  <!-- OVERLAY DU MENU LATERAL GAUCHE -->
+  <div id="sidebar-overlay" onclick="closeSidebarMenu()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden no-print"></div>
+
+  <!-- MENU DEROULANT LATERAL GAUCHE (SIDEBAR AVEC TOUS LES ONGLETS) -->
+  <aside id="app-sidebar-menu" class="sidebar-menu collapsed flex flex-col justify-between p-6 no-print">
+    <div>
+      <div class="flex items-center justify-between border-b border-slate-100 pb-5 mb-6">
+        <div class="flex items-center gap-3">
+          <img src="assets/logo.png" alt="Sahel Water" class="h-10 w-auto object-contain">
+          <div>
+            <div class="text-xs font-bold text-[#0055b8] uppercase tracking-wider">Sahel Water</div>
+            <div class="text-[10px] text-slate-500 font-medium">Menu Principal de Navigation</div>
+          </div>
+        </div>
+        <button onclick="closeSidebarMenu()" class="p-2 text-slate-400 hover:text-slate-700 rounded-lg">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <nav class="space-y-1.5">
+        <a href="#home" data-nav="home" onclick="closeSidebarMenu()" class="menu-link">
+          <i class="fas fa-home w-5 text-slate-400"></i> Page d'Accueil
+        </a>
+        <a href="#verify" data-nav="verify" onclick="closeSidebarMenu()" class="menu-link">
+          <i class="fas fa-shield-alt w-5 text-slate-400"></i> Vérification d'Attestation
+        </a>
+        <button onclick="closeSidebarMenu(); openQrScannerModal();" class="menu-link w-full text-left">
+          <i class="fas fa-qrcode w-5 text-slate-400"></i> Scanner un Code Numérique
+        </button>
+        <a href="#certificate" data-nav="certificate" onclick="closeSidebarMenu()" class="menu-link">
+          <i class="fas fa-file-contract w-5 text-slate-400"></i> Attestation de Fin de Stage
+        </a>
+        <a href="#sheet" data-nav="sheet" onclick="closeSidebarMenu()" class="menu-link">
+          <i class="fas fa-file-alt w-5 text-slate-400"></i> Fiche Officielle de Vérification
+        </a>
+        <a href="#stats" data-nav="stats" onclick="closeSidebarMenu()" class="menu-link">
+          <i class="fas fa-chart-pie w-5 text-slate-400"></i> Statistiques &amp; Diagrammes
+        </a>
+        <a href="#guide" data-nav="guide" onclick="closeSidebarMenu()" class="menu-link">
+          <i class="fas fa-book-open w-5 text-slate-400"></i> Guide d'Utilisation
+        </a>
+        <a href="#settings" data-nav="settings" onclick="closeSidebarMenu()" class="menu-link">
+          <i class="fas fa-building w-5 text-slate-400"></i> Paramètres de l'Entreprise
+        </a>
+
+        <!-- Onglet de Partage & Diffusion (WhatsApp, Facebook, Lien URL, Code QR) -->
+        <button onclick="closeSidebarMenu(); openShareModal();" class="menu-link w-full text-left font-semibold text-blue-700 bg-blue-50/70 hover:bg-blue-100/80 border border-blue-200 mt-2">
+          <i class="fas fa-share-alt w-5 text-[#0055b8]"></i> Partager la Plateforme
+        </button>
+        
+        <!-- Onglet d'installation PWA -->
+        <button onclick="closeSidebarMenu(); handleInstallPwa();" id="menu-pwa-install-btn" class="menu-link w-full text-left font-bold text-emerald-700 bg-emerald-50/80 hover:bg-emerald-100/80 border border-emerald-200 mt-1">
+          <i class="fas fa-download w-5 text-emerald-600"></i> Installer l'Application
+        </button>
+
+        <div class="pt-3 border-t border-slate-100 my-2"></div>
+        <a href="#admin" data-nav="admin" onclick="closeSidebarMenu()" class="menu-link font-semibold text-[#0055b8] bg-blue-50/60">
+          <i class="fas fa-lock w-5 text-[#0055b8]"></i> Espace Administration et Direction
+        </a>
+      </nav>
+    </div>
+
+    <div class="text-[11px] text-slate-400 border-t border-slate-100 pt-4">
+      Sahel Water Sanitation and Environment<br>
+      Maroua, Région de l'Extrême-Nord, Cameroun
+    </div>
+  </aside>
+
+  <!-- EN-TETE PRINCIPALE DE L'APPLICATION (TOUTE LA NAVIGATION EST CENTRALISÉE DANS LE MENU) -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-18 py-2">
+        
+        <!-- Bouton MENU principal à gauche + Logo officiel -->
+        <div class="flex items-center gap-4">
+          <button onclick="toggleSidebarMenu()" class="px-4 py-2.5 bg-blue-50 hover:bg-blue-100 text-[#0055b8] border border-blue-200 rounded-lg flex items-center gap-2 text-xs font-extrabold transition shadow-xs">
+            <i class="fas fa-bars text-sm"></i>
+            <span>MENU GÉNÉRAL</span>
+          </button>
+
+          <a href="#home" class="flex items-center gap-3">
+            <img src="assets/logo.png" alt="Sahel Water Logo" class="h-12 w-auto object-contain">
+            <div class="border-l border-slate-200 pl-3">
+              <span class="text-xs font-bold uppercase tracking-wider text-[#0055b8] block">Sahel Water</span>
+              <span class="text-[11px] text-slate-500 block">Sanitation and Environment • Maroua (Cameroun)</span>
+            </div>
+          </a>
+        </div>
+
+        <!-- Accès direct : Partager, Installer PWA et Administration -->
+        <div class="flex items-center gap-2.5">
+          <button onclick="openShareModal()" class="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded text-xs font-bold bg-blue-50 hover:bg-blue-100 text-[#0055b8] border border-blue-200 shadow-xs transition" title="Partager le lien du site">
+            <i class="fas fa-share-alt"></i>
+            <span>Partager</span>
+          </button>
+          
+          <button onclick="handleInstallPwa()" class="hidden md:flex items-center gap-1.5 px-3 py-2 rounded text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 shadow-xs transition" title="Installer l'application sur cet appareil">
+            <i class="fas fa-download text-emerald-600"></i>
+            <span>Installer App</span>
+          </button>
+
+          <a href="#admin" data-nav="admin" class="px-3.5 py-2 rounded text-xs font-bold bg-[#0055b8] hover:bg-[#0044aa] text-white shadow-xs transition flex items-center gap-1.5">
+            <i class="fas fa-user-shield text-xs"></i>
+            <span>Administration</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENU PRINCIPAL DES VUES -->
+  <main class="flex-grow">
+
+    <!-- ========================================================= -->
+    <!-- VUE 1 : ACCUEIL                                           -->
+    <!-- ========================================================= -->
+    <section id="view-home" class="app-view">
+      <!-- Hero Bannière Sobre & Professionnelle -->
+      <div class="bg-gradient-to-r from-[#0a2540] via-[#003e8a] to-[#0055b8] text-white py-14 px-4 sm:px-6 lg:px-8">
+        <div class="max-w-4xl mx-auto text-center space-y-4">
+          <div class="inline-block bg-white/10 px-3.5 py-1 rounded text-xs font-semibold uppercase tracking-wider text-cyan-200">
+            Plateforme Officielle de Certification et Contrôle
+          </div>
+
+          <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">
+            Gestion des Stagiaires et Vérification des Attestations
+          </h1>
+
+          <p class="text-sm sm:text-base text-slate-200 max-w-2xl mx-auto font-light leading-relaxed">
+            Système numérique de l'entreprise <strong>Sahel Water Sanitation and Environment</strong> à Maroua. Contrôlez l'authenticité des attestations officielles par saisie de référence ou par lecture de code numérique.
+          </p>
+
+          <!-- Barre de saisie et de recherche directe -->
+          <div class="max-w-xl mx-auto mt-6 bg-white p-3 rounded-lg shadow-lg">
+            <form onsubmit="event.preventDefault(); const c = document.getElementById('home-search-code').value; if(c) navigate('verify', {code: c});" class="flex flex-col sm:flex-row gap-2">
+              <input type="text" id="home-search-code" placeholder="Exemple : SW-2026-0801 ou nom du stagiaire" class="flex-grow px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded text-slate-900 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#0055b8] focus:bg-white uppercase">
+              <button type="submit" class="px-5 py-2.5 bg-[#0055b8] hover:bg-[#0044aa] text-white rounded text-xs font-bold transition">
+                VÉRIFIER
+              </button>
+              <button type="button" onclick="openQrScannerModal()" class="px-3.5 py-2.5 bg-slate-800 hover:bg-slate-900 text-cyan-300 rounded text-xs font-semibold transition">
+                Scanner Code Numérique
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- GUIDE D'UTILISATION OFFICIEL (REMPLACE LES ANCIENS COMPTEURS SUR LA PAGE D'ACCUEIL) -->
+      <div class="max-w-5xl mx-auto px-4 -mt-6">
+        <div class="bg-white rounded-lg p-6 border border-slate-200 shadow-sm space-y-6">
+          <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <i class="fas fa-compass text-[#0055b8] text-base"></i>
+              <h2 class="text-sm font-bold uppercase tracking-wider text-slate-900">Guide d'Utilisation de la Plateforme</h2>
+            </div>
+            <span class="text-xs text-slate-500 font-medium">Procédures officielles et fonctionnement</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs">
+            <!-- Étape 1 -->
+            <div class="p-4 bg-slate-50 rounded-lg border border-slate-200 space-y-2">
+              <div class="w-8 h-8 rounded-full bg-[#0055b8] text-white font-black flex items-center justify-center text-sm">
+                1
+              </div>
+              <h3 class="font-bold text-slate-900 text-sm">Recherche ou Scan</h3>
+              <p class="text-slate-600 leading-relaxed">
+                Saisissez le code d'enregistrement officiel (exemple : <code>SW-2026-0801</code>) dans le champ de recherche ou utilisez la caméra de votre appareil pour scanner le code numérique.
+              </p>
+            </div>
+
+            <!-- Étape 2 -->
+            <div class="p-4 bg-slate-50 rounded-lg border border-slate-200 space-y-2">
+              <div class="w-8 h-8 rounded-full bg-[#0055b8] text-white font-black flex items-center justify-center text-sm">
+                2
+              </div>
+              <h3 class="font-bold text-slate-900 text-sm">Contrôle d'Authenticité</h3>
+              <p class="text-slate-600 leading-relaxed">
+                Le système interroge instantanément la base de données certifiée de Sahel Water et affiche les informations complètes du stagiaire (Nom, Dates, Établissement, Thème).
+              </p>
+            </div>
+
+            <!-- Étape 3 -->
+            <div class="p-4 bg-slate-50 rounded-lg border border-slate-200 space-y-2">
+              <div class="w-8 h-8 rounded-full bg-[#0055b8] text-white font-black flex items-center justify-center text-sm">
+                3
+              </div>
+              <h3 class="font-bold text-slate-900 text-sm">Attestation &amp; Fiche A4</h3>
+              <p class="text-slate-600 leading-relaxed">
+                Générez la Fiche Officielle de Vérification ou l'Attestation de Fin de Stage, prêtes pour l'exportation au Format de Document Portable (PDF) et pour l'impression.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Présentation de l'Entreprise -->
+      <section class="max-w-5xl mx-auto px-4 py-12">
+        <div class="text-center max-w-xl mx-auto mb-8">
+          <h2 class="text-xl font-bold text-slate-800 uppercase tracking-wide">Sahel Water Sanitation and Environment</h2>
+          <p class="text-xs text-slate-500 mt-1">Secteurs d'activité : Eau potable, assainissement, environnement et Bâtiment et Travaux Publics à Maroua (Cameroun).</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5 text-xs">
+          <div class="bg-white p-6 rounded-lg border border-slate-200 shadow-xs space-y-2">
+            <h3 class="font-bold text-slate-800 text-sm">Eau Potable et Pompage Solaire</h3>
+            <p class="text-slate-600 leading-relaxed">
+              Études hydrogéologiques, forages manuels et mécanisés, installation de systèmes de pompage solaire et réseaux d'adduction d'eau potable.
+            </p>
+          </div>
+
+          <div class="bg-white p-6 rounded-lg border border-slate-200 shadow-xs space-y-2">
+            <h3 class="font-bold text-slate-800 text-sm">Assainissement Urbain et Rural</h3>
+            <p class="text-slate-600 leading-relaxed">
+              Infrastructures d'évacuation des eaux, traitement des boues et eaux usées, stations de dépollution et promotion de l'hygiène publique.
+            </p>
+          </div>
+
+          <div class="bg-white p-6 rounded-lg border border-slate-200 shadow-xs space-y-2">
+            <h3 class="font-bold text-slate-800 text-sm">Études d'Impact et Bâtiment et Travaux Publics</h3>
+            <p class="text-slate-600 leading-relaxed">
+              Évaluations environnementales et sociales, retenues d'eau, travaux de génie civil et aménagement du territoire sahélien.
+            </p>
+          </div>
+        </div>
+      </section>
+    </section>
+
+        <!-- Accès rapide aux modèles -->
+        <div class="mt-8 bg-white p-6 rounded-lg border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div>
+            <h3 class="text-sm font-bold text-slate-800">Consulter un dossier de démonstration</h3>
+            <p class="text-xs text-slate-500">Exemple : Stagiaire Takoua Naï Stéphane (Université de Maroua)</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="navigate('sheet', { id: '1' })" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded text-xs font-semibold">
+              Fiche Officielle A4
+            </button>
+            <button onclick="navigate('certificate', { id: '1' })" class="px-4 py-2 bg-[#0055b8] hover:bg-[#0044aa] text-white rounded text-xs font-semibold">
+              Attestation de Stage
+            </button>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VUE 2 : VERIFICATION PUBLIQUE                             -->
+    <!-- ========================================================= -->
+    <section id="view-verify" class="app-view hidden max-w-4xl mx-auto px-4 py-10">
+      <div class="text-center max-w-xl mx-auto mb-6">
+        <h1 class="text-xl font-bold text-slate-900 uppercase tracking-wide">Vérification d'Authenticité d'Attestation</h1>
+        <p class="text-xs text-slate-500 mt-1">Saisissez le code de référence pour consulter la fiche certifiée.</p>
+      </div>
+
+      <div class="bg-white p-4 rounded-lg border border-slate-200 shadow-xs mb-6">
+        <form onsubmit="event.preventDefault(); performVerification();" class="flex flex-col sm:flex-row gap-2">
+          <input type="text" id="verify-input" placeholder="Entrez le code (Ex: SW-2026-0801)" class="flex-grow px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded text-xs font-mono font-bold uppercase focus:outline-none focus:ring-2 focus:ring-[#0055b8] focus:bg-white">
+          <button type="submit" class="px-6 py-2.5 bg-[#0055b8] hover:bg-[#0044aa] text-white rounded text-xs font-bold">
+            Vérifier
+          </button>
+          <button type="button" onclick="openQrScannerModal()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white rounded text-xs font-semibold">
+            Scanner QR
+          </button>
+        </form>
+      </div>
+
+      <div id="verify-result" class="hidden"></div>
+
+      <div id="verify-empty" class="bg-white rounded-lg border border-dashed border-slate-300 p-10 text-center text-slate-400 text-xs">
+        En attente de recherche. Saisissez une référence ci-dessus ou scannez le QR code.
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VUE 3 : FICHE OFFICIELLE DE VERIFICATION A4 PORTRAIT       -->
+    <!-- ========================================================= -->
+    <section id="view-sheet" class="app-view hidden max-w-4xl mx-auto px-4 py-8">
+      <div class="no-print bg-white p-3 rounded-lg border border-slate-200 mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <button onclick="navigate('verify')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-xs font-semibold">
+            <i class="fas fa-arrow-left mr-1"></i> Retour
+          </button>
+          <span class="text-xs font-bold text-slate-800">Fiche de Vérification Format A4 Portrait</span>
+        </div>
+
+        <div class="flex gap-2">
+          <button onclick="downloadSheetPDF()" class="px-3 py-1.5 bg-[#0055b8] hover:bg-[#0044aa] text-white rounded text-xs font-semibold">
+            Télécharger PDF (A4)
+          </button>
+          <button onclick="window.print()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded text-xs font-semibold">
+            Imprimer
+          </button>
+          <button onclick="navigate('certificate', { id: STATE.activeIntern?.id || '1' })" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded text-xs font-semibold">
+            Voir l'Attestation
+          </button>
+        </div>
+      </div>
+
+      <div class="printable-area overflow-x-auto pb-8">
+        <div id="sheet-render-container" class="mx-auto"></div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VUE 4 : ATTESTATION DE FIN DE STAGE (MODELE CONFORME PDF)  -->
+    <!-- ========================================================= -->
+    <section id="view-certificate" class="app-view hidden max-w-5xl mx-auto px-4 py-8">
+      <!-- Barre d'actions principale -->
+      <div class="no-print bg-white p-3 rounded-lg border border-slate-200 mb-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+        <div class="flex items-center gap-2">
+          <button onclick="navigate('verify')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-xs font-semibold">
+            <i class="fas fa-arrow-left mr-1"></i> Retour
+          </button>
+          <span class="text-xs font-bold text-slate-800">Attestation de Fin de Stage (Format A4 Paysage)</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-toggle-edit-cert" onclick="toggleCertificateEditMode()" class="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded text-xs font-bold transition flex items-center gap-1.5">
+            <i class="fas fa-edit"></i>
+            <span id="btn-edit-cert-text">Activer l'Édition du Texte</span>
+          </button>
+          <button onclick="toggleLayoutToolbar()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded text-xs font-semibold flex items-center gap-1.5">
+            <i class="fas fa-sliders-h"></i> Ajuster Mise en Page
+          </button>
+          <button onclick="downloadCertificatePDF()" class="px-3 py-1.5 bg-[#0055b8] hover:bg-[#0044aa] text-white rounded text-xs font-semibold">
+            Télécharger PDF (A4)
+          </button>
+          <button onclick="window.print()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded text-xs font-semibold">
+            Imprimer
+          </button>
+          <button onclick="exportWordDocx()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded text-xs font-semibold">
+            Export Word
+          </button>
+          <button onclick="navigate('sheet', { id: STATE.activeIntern?.id || '1' })" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded text-xs font-semibold">
+            Fiche A4
+          </button>
+        </div>
+      </div>
+
+      <!-- RUBAN WORD COMPLET : MISE EN FORME & MISE EN PAGE TYPE MICROSOFT OFFICE -->
+      <div id="word-ribbon-container" class="no-print word-ribbon mb-6 shadow-sm">
+        <!-- Barre de titre du ruban -->
+        <div class="bg-slate-900 text-white px-4 py-2 flex items-center justify-between text-xs">
+          <div class="flex items-center gap-2 font-bold uppercase tracking-wider">
+            <i class="fas fa-file-word text-[#00a3e8]"></i>
+            <span>Éditeur de Mise en Forme &amp; Mise en Page (Style Word)</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="text-[11px] text-slate-400">Cliquez sur un texte ou une zone pour appliquer les outils</span>
+            <button onclick="resetCertificateFormatting()" class="text-xs text-amber-300 hover:text-amber-200 underline font-semibold">
+              <i class="fas fa-undo mr-1"></i> Réinitialiser l'Attestation
+            </button>
+          </div>
+        </div>
+
+        <!-- Barre d'outils Ribbon -->
+        <div class="word-ribbon-bar">
+          <!-- Groupe 1 : Police & Typographie -->
+          <div class="word-tool-group">
+            <select id="word-font-family" onchange="applyWordFontFamily(this.value)" class="word-select" title="Police de caractères">
+              <option value="'Alex Brush', cursive">Alex Brush (Cursive élégante)</option>
+              <option value="'Montserrat', sans-serif">Montserrat (Moderne &amp; Officiel)</option>
+              <option value="'Inter', sans-serif">Inter (Épuré &amp; Neutre)</option>
+              <option value="'Times New Roman', serif">Times New Roman (Classique Institutionnel)</option>
+              <option value="'Georgia', serif">Georgia (Sérif raffiné)</option>
+              <option value="'Courier New', monospace">Courier (Machine à écrire)</option>
+            </select>
+
+            <select id="word-font-size" onchange="applyWordFontSize(this.value)" class="word-select w-16" title="Taille de police">
+              <option value="12px">12</option>
+              <option value="13px">13</option>
+              <option value="14px">14</option>
+              <option value="14.5px" selected>14.5</option>
+              <option value="16px">16</option>
+              <option value="18px">18</option>
+              <option value="22px">22</option>
+              <option value="28px">28</option>
+              <option value="36px">36</option>
+              <option value="48px">48</option>
+              <option value="56px">56</option>
+            </select>
+
+            <button onclick="stepWordFontSize(1)" class="word-btn" title="Agrandir la police (A+)"><i class="fas fa-arrow-up text-[10px]"></i> A</button>
+            <button onclick="stepWordFontSize(-1)" class="word-btn" title="Réduire la police (A-)"><i class="fas fa-arrow-down text-[10px]"></i> A</button>
+          </div>
+
+          <!-- Groupe 2 : Styles (Gras, Italique, Souligné, Couleurs) -->
+          <div class="word-tool-group">
+            <button onclick="executeWordFormat('bold')" class="word-btn" title="Gras (Ctrl+B)"><b>G</b></button>
+            <button onclick="executeWordFormat('italic')" class="word-btn" title="Italique (Ctrl+I)"><i>I</i></button>
+            <button onclick="executeWordFormat('underline')" class="word-btn" title="Souligné (Ctrl+U)"><u>S</u></button>
+            <button onclick="executeWordFormat('strikeThrough')" class="word-btn" title="Barré"><del>ab</del></button>
+            
+            <div class="h-4 w-px bg-slate-200 mx-1"></div>
+
+            <label class="word-btn flex items-center gap-1 cursor-pointer" title="Couleur du texte">
+              <i class="fas fa-font text-red-600"></i>
+              <input type="color" id="word-font-color" value="#123472" onchange="executeWordFormat('foreColor', this.value)" class="w-4 h-4 opacity-0 absolute pointer-events-none">
+            </label>
+            <label class="word-btn flex items-center gap-1 cursor-pointer" title="Couleur de surlignage">
+              <i class="fas fa-highlighter text-amber-500"></i>
+              <input type="color" id="word-highlight-color" value="#ffff00" onchange="executeWordFormat('hiliteColor', this.value)" class="w-4 h-4 opacity-0 absolute pointer-events-none">
+            </label>
+          </div>
+
+          <!-- Groupe 3 : Alignement & Interligne -->
+          <div class="word-tool-group">
+            <button onclick="executeWordFormat('justifyLeft')" class="word-btn" title="Aligner à gauche"><i class="fas fa-align-left"></i></button>
+            <button onclick="executeWordFormat('justifyCenter')" class="word-btn" title="Centrer"><i class="fas fa-align-center"></i></button>
+            <button onclick="executeWordFormat('justifyRight')" class="word-btn" title="Aligner à droite"><i class="fas fa-align-right"></i></button>
+            <button onclick="executeWordFormat('justifyFull')" class="word-btn" title="Justifier"><i class="fas fa-align-justify"></i></button>
+
+            <div class="h-4 w-px bg-slate-200 mx-1"></div>
+
+            <select id="word-line-height" onchange="applyWordLineHeight(this.value)" class="word-select text-[11px]" title="Interligne">
+              <option value="1.2">Interligne 1.2</option>
+              <option value="1.4">Interligne 1.4</option>
+              <option value="1.65" selected>Interligne 1.65</option>
+              <option value="1.9">Interligne 1.9</option>
+              <option value="2.2">Interligne 2.2</option>
+            </select>
+          </div>
+
+          <!-- Groupe 4 : Insertion, Déplacement & Redimensionnement (Style Word) -->
+          <div class="word-tool-group">
+            <button onclick="addFloatingTextBox()" class="word-btn text-[#0055b8] font-bold" title="Insérer une nouvelle zone de texte">
+              <i class="fas fa-plus mr-1"></i> + Zone de Texte
+            </button>
+            <button onclick="moveSelectedBlockUp()" class="word-btn" title="Monter la zone sélectionnée">
+              <i class="fas fa-arrow-up text-xs"></i> Monter
+            </button>
+            <button onclick="moveSelectedBlockDown()" class="word-btn" title="Descendre la zone sélectionnée">
+              <i class="fas fa-arrow-down text-xs"></i> Descendre
+            </button>
+            <button onclick="adjustBlockWidth(10)" class="word-btn" title="Élargir / Agrandir la zone de texte">
+              <i class="fas fa-expand-alt mr-1"></i> Agrandir
+            </button>
+            <button onclick="adjustBlockWidth(-10)" class="word-btn" title="Rétrécir / Réduire la zone de texte">
+              <i class="fas fa-compress-alt mr-1"></i> Réduire
+            </button>
+            <button onclick="deleteSelectedBlock()" class="word-btn text-rose-600 hover:bg-rose-50 font-semibold" title="Supprimer la zone sélectionnée">
+              <i class="fas fa-trash-alt mr-1"></i> Supprimer
+            </button>
+          </div>
+
+          <!-- Groupe 5 : Taille Médaille Dorée -->
+          <div class="word-tool-group flex items-center gap-2 px-2 text-[11px]">
+            <span class="text-slate-600 font-semibold">Médaille :</span>
+            <input type="range" min="80" max="160" value="120" id="slider-medal-size" oninput="applyMedalSize(this.value)" class="w-20">
+            <span id="label-medal-size" class="font-mono text-slate-700 w-8">120px</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="printable-area overflow-x-auto pb-10 flex justify-center">
+        <div id="certificate-render-container"></div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VUE 5 : ESPACE ADMINISTRATION RH / DIRECTION               -->
+    <!-- ========================================================= -->
+    <section id="view-admin" class="app-view hidden max-w-6xl mx-auto px-4 py-8">
+      
+      <!-- Formulaire de Connexion -->
+      <div id="admin-login-card" class="max-w-sm mx-auto my-12 bg-white rounded-lg p-8 border border-slate-200 shadow-sm">
+        <div class="text-center mb-6">
+          <h2 class="text-base font-bold text-slate-900 uppercase">Espace Administration</h2>
+          <p class="text-xs text-slate-500 mt-1">Accès réservé au service RH et à la Direction Générale</p>
+        </div>
+
+        <form onsubmit="handleAdminLogin(event)" class="space-y-4 text-xs">
+          <div>
+            <label class="block font-bold text-slate-700 uppercase mb-1">Identifiant</label>
+            <input type="text" id="login-username" value="admin" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-600">
+          </div>
+
+          <div>
+            <div class="flex justify-between items-center mb-1">
+              <label class="block font-bold text-slate-700 uppercase">Mot de Passe</label>
+              <!-- Bouton Afficher / Masquer le mot de passe -->
+              <button type="button" id="btn-toggle-pwd" onclick="togglePasswordVisibility('login-password', 'btn-toggle-pwd')" class="text-[11px] text-[#0055b8] hover:underline font-semibold">
+                <i class="fas fa-eye"></i> Afficher
+              </button>
+            </div>
+            <input type="password" id="login-password" value="admin2026" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-600">
+            <p class="text-[10px] text-slate-400 mt-1">Identifiants par défaut : <code>admin</code> / <code>admin2026</code></p>
+          </div>
+
+          <button type="submit" class="w-full py-2.5 bg-[#0055b8] hover:bg-[#0044aa] text-white rounded font-bold text-xs shadow-xs transition">
+            Se Connecter
+          </button>
+        </form>
+      </div>
+
+      <!-- Tableau de Bord Administrateur -->
+      <div id="admin-dashboard-card" class="hidden space-y-5">
+        
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-lg border border-slate-200 shadow-xs">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[#0055b8]">Direction des Ressources Humaines</span>
+            <h1 class="text-lg font-bold text-slate-900">Gestion des Stagiaires &amp; Attestations</h1>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="openAddInternModal()" class="px-3.5 py-1.5 bg-[#0055b8] hover:bg-[#0044aa] text-white font-bold text-xs rounded shadow-xs transition flex items-center gap-1.5">
+              <i class="fas fa-plus"></i> Nouveau Stagiaire
+            </button>
+            <button onclick="openExcelImportModal()" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded shadow-xs transition flex items-center gap-1.5">
+              <i class="fas fa-file-excel"></i> Importer Excel
+            </button>
+            <button onclick="exportDataCSV()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded flex items-center gap-1.5" title="Exporter au format Tableur CSV">
+              <i class="fas fa-file-csv"></i> Export Tableur
+            </button>
+            
+            <!-- Sauvegarde & Restauration de Base de Données Permanente -->
+            <button onclick="exportFullDatabaseBackup()" class="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-[#0055b8] border border-blue-200 text-xs font-bold rounded flex items-center gap-1.5" title="Télécharger une sauvegarde complète de toutes les données">
+              <i class="fas fa-download"></i> Sauvegarder BDD
+            </button>
+            <label class="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold rounded flex items-center gap-1.5 cursor-pointer" title="Restaurer la base de données depuis un fichier JSON">
+              <i class="fas fa-upload"></i> Restaurer
+              <input type="file" id="restore-db-file-input" accept=".json" onchange="handleRestoreDatabase(event)" class="hidden">
+            </label>
+
+            <button onclick="handleAdminLogout()" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold rounded">
+              Déconnexion
+            </button>
+          </div>
+        </div>
+
+        <!-- Compteurs métriques -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          <div class="bg-white p-4 rounded-lg border border-slate-200">
+            <div class="text-slate-400 font-bold uppercase text-[10px]">Total Stagiaires</div>
+            <div id="admin-stat-total" class="text-xl font-bold text-slate-900 mt-1">3</div>
+          </div>
+          <div class="bg-white p-4 rounded-lg border border-slate-200">
+            <div class="text-slate-400 font-bold uppercase text-[10px]">Stages Terminés</div>
+            <div id="admin-stat-completed" class="text-xl font-bold text-emerald-700 mt-1">2</div>
+          </div>
+          <div class="bg-white p-4 rounded-lg border border-slate-200">
+            <div class="text-slate-400 font-bold uppercase text-[10px]">Stages en Cours</div>
+            <div id="admin-stat-active" class="text-xl font-bold text-amber-700 mt-1">1</div>
+          </div>
+          <div class="bg-white p-4 rounded-lg border border-slate-200">
+            <div class="text-slate-400 font-bold uppercase text-[10px]">Attestations Prêtes</div>
+            <div id="admin-stat-certs" class="text-xl font-bold text-[#0055b8] mt-1">2</div>
+          </div>
+        </div>
+
+        <!-- Sous-menu d'onglets d'administration -->
+        <div class="flex border-b border-slate-200 bg-white px-4 rounded-t-lg gap-2 pt-2 text-xs">
+          <button onclick="switchAdminTab('interns')" data-admin-tab="interns" class="admin-tab-btn px-4 py-2 font-bold rounded-t text-slate-700">
+            Liste des Stagiaires
+          </button>
+          <button onclick="switchAdminTab('stats')" data-admin-tab="stats" class="admin-tab-btn px-4 py-2 font-bold rounded-t text-slate-700">
+            Statistiques &amp; Écoles
+          </button>
+          <button onclick="switchAdminTab('settings')" data-admin-tab="settings" class="admin-tab-btn px-4 py-2 font-bold rounded-t text-slate-700">
+            Paramètres Entreprise
+          </button>
+        </div>
+
+        <!-- Onglet 1 : Tableau CRUD Stagiaires -->
+        <div id="admin-pane-interns" class="admin-tab-pane bg-white rounded-b-lg border border-slate-200 shadow-xs overflow-hidden">
+          <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-3 items-center justify-between text-xs">
+            <input type="text" id="table-search-input" placeholder="Rechercher par nom, établissement, code..." class="w-full sm:w-72 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded text-slate-900 focus:bg-white focus:outline-none">
+
+            <div class="flex items-center gap-2 w-full sm:w-auto">
+              <span class="text-slate-500 font-semibold">Statut :</span>
+              <select id="table-status-filter" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded text-slate-800 focus:outline-none">
+                <option value="all">Tous</option>
+                <option value="Terminé">Terminé</option>
+                <option value="En cours">En cours</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-[11px] font-bold text-slate-600 uppercase tracking-wider border-b border-slate-200">
+                  <th class="px-4 py-2.5">Stagiaire</th>
+                  <th class="px-4 py-2.5">Code</th>
+                  <th class="px-4 py-2.5">Établissement</th>
+                  <th class="px-4 py-2.5">Période</th>
+                  <th class="px-4 py-2.5">Statut</th>
+                  <th class="px-4 py-2.5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="interns-table-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Onglet 2 : Statistiques -->
+        <div id="admin-pane-stats" class="admin-tab-pane hidden">
+          <div id="analytics-container"></div>
+        </div>
+
+        <!-- Onglet 3 : Paramètres Entreprise -->
+        <div id="admin-pane-settings" class="admin-tab-pane hidden bg-white p-6 rounded-b-lg border border-slate-200 shadow-xs">
+          <form onsubmit="saveCompanySettings(event)" class="max-w-xl space-y-4 text-xs">
+            <h3 class="text-sm font-bold text-slate-900 uppercase">Informations Officielles de l'Entreprise</h3>
+            
+            <div>
+              <label class="block font-bold text-slate-700 uppercase mb-1">Raison Sociale</label>
+              <input type="text" id="setting-nom" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded">
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block font-bold text-slate-700 uppercase mb-1">Nom du Directeur Général</label>
+                <input type="text" id="setting-directeur" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 uppercase mb-1">Titre / Fonction</label>
+                <input type="text" id="setting-titre" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block font-bold text-slate-700 uppercase mb-1">Ville</label>
+                <input type="text" id="setting-ville" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 uppercase mb-1">Email</label>
+                <input type="email" id="setting-email" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 uppercase mb-1">Téléphone</label>
+                <input type="text" id="setting-telephone" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded">
+              </div>
+            </div>
+
+            <button type="submit" class="px-5 py-2 bg-[#0055b8] hover:bg-[#0044aa] text-white rounded font-bold shadow-xs">
+              Enregistrer les Modifications
+            </button>
+          </form>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VUE 6 : STATISTIQUES ET DIAGRAMMES CIRCULAIRES            -->
+    <!-- ========================================================= -->
+    <section id="view-stats" class="app-view hidden max-w-5xl mx-auto px-4 py-8 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
+        <div>
+          <h1 class="text-xl font-bold text-slate-900 uppercase tracking-wide">Statistiques &amp; Diagrammes Circulaires</h1>
+          <p class="text-xs text-slate-500 mt-1">Tableau de bord analytique des stages académiques et professionnels archivés</p>
+        </div>
+        <button onclick="renderStatsView()" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-xs font-semibold self-start flex items-center gap-1.5">
+          <i class="fas fa-sync-alt"></i> Actualiser les données
+        </button>
+      </div>
+
+      <!-- Conteneur dynamique des graphiques et diagrammes -->
+      <div id="stats-render-container" class="space-y-6"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VUE 7 : PARAMÈTRES DE L'ENTREPRISE (ONGLET DÉDIÉ)          -->
+    <!-- ========================================================= -->
+    <section id="view-settings" class="app-view hidden max-w-4xl mx-auto px-4 py-8 space-y-6">
+      <div class="border-b border-slate-200 pb-4">
+        <h1 class="text-xl font-bold text-slate-900 uppercase tracking-wide">Paramètres de l'Entreprise</h1>
+        <p class="text-xs text-slate-500 mt-1">Configuration des mentions légales et coordonnées officielles imprimées sur les documents</p>
+      </div>
+
+      <div class="bg-white p-6 rounded-lg border border-slate-200 shadow-xs">
+        <form onsubmit="saveCompanySettingsFromDedicatedView(event)" class="space-y-5 text-xs">
+          <div>
+            <label class="block font-bold text-slate-700 uppercase mb-1.5">Raison Sociale de l'Entreprise</label>
+            <input type="text" id="setting-nom-dedicated" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0055b8]">
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block font-bold text-slate-700 uppercase mb-1.5">Nom et Prénom du Responsable</label>
+              <input type="text" id="setting-directeur-dedicated" required class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded text-slate-900 focus:bg-white focus:outline-none">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 uppercase mb-1.5">Titre ou Fonction du Signataire</label>
+              <input type="text" id="setting-titre-dedicated" required class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded text-slate-900 focus:bg-white focus:outline-none">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block font-bold text-slate-700 uppercase mb-1.5">Ville du Siège</label>
+              <input type="text" id="setting-ville-dedicated" required class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded text-slate-900 focus:bg-white focus:outline-none">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 uppercase mb-1.5">Adresse Électronique (Email)</label>
+              <input type="email" id="setting-email-dedicated" required class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded text-slate-900 focus:bg-white focus:outline-none">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 uppercase mb-1.5">Numéro de Téléphone</label>
+              <input type="text" id="setting-telephone-dedicated" required class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded text-slate-900 focus:bg-white focus:outline-none">
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 uppercase mb-1.5">Site Web ou Page Officielle</label>
+            <input type="text" id="setting-siteweb-dedicated" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded text-slate-900 focus:bg-white focus:outline-none">
+          </div>
+
+          <div class="pt-3 border-t border-slate-100 flex justify-end">
+            <button type="submit" class="px-6 py-2.5 bg-[#0055b8] hover:bg-[#0044aa] text-white rounded font-bold shadow-xs transition">
+              Enregistrer les Paramètres de l'Entreprise
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VUE 8 : GUIDE D'UTILISATION                               -->
+    <!-- ========================================================= -->
+    <section id="view-guide" class="app-view hidden max-w-4xl mx-auto px-4 py-10 space-y-6">
+      <div class="border-b border-slate-200 pb-3">
+        <h1 class="text-xl font-bold text-slate-900 uppercase tracking-wide">Guide d'Utilisation et Procédures</h1>
+        <p class="text-xs text-slate-500 mt-1">Instructions détaillées pour la vérification, la génération et l'administration</p>
+      </div>
+      
+      <div class="bg-white p-6 rounded-lg border border-slate-200 text-xs text-slate-700 space-y-6 leading-relaxed shadow-xs">
+        <div class="space-y-2">
+          <h2 class="font-bold text-slate-900 uppercase text-sm text-[#0055b8]">1. Procédure de Contrôle et Vérification d'Attestation</h2>
+          <p>
+            Pour authentifier une attestation délivrée par <strong>Sahel Water Sanitation and Environment</strong>, saisissez son code de référence unique (exemple : <code>SW-2026-0801</code>) dans la barre de recherche ou utilisez la caméra de votre téléphone/ordinateur pour scanner le code numérique imprimé sur le document physique.
+          </p>
+        </div>
+
+        <div class="space-y-2">
+          <h2 class="font-bold text-slate-900 uppercase text-sm text-[#0055b8]">2. Fiche Officielle de Vérification au Format A4</h2>
+          <p>
+            La Fiche de Vérification regroupe l'identité complète du stagiaire, sa photo d'identité certifiée, les dates exactes du stage, la filière et le thème des travaux. Le cadre inférieur est réservé à l'apposition manuelle du tampon encreur officiel et de la signature de la Direction Générale.
+          </p>
+        </div>
+
+        <div class="space-y-2">
+          <h2 class="font-bold text-slate-900 uppercase text-sm text-[#0055b8]">3. Attestation de Fin de Stage et Personnalisation Word</h2>
+          <p>
+            L'attestation officielle au format paysage reproduit fidèlement la maquette d'origine avec sa médaille dorée sans fond et ses bordures géométriques. Grâce aux outils de mise en page, l'administrateur peut adapter les textes, polices et espacements avant l'exportation finale.
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- MODAL HIERARCHISE : ENREGISTRER / MODIFIER UN STAGIAIRE    -->
+  <!-- ========================================================= -->
+  <div id="intern-modal" class="app-modal fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-xl max-w-2xl w-full max-h-[92vh] overflow-y-auto border border-slate-200 p-6 shadow-2xl text-xs">
+      
+      <!-- En-tête du Modal -->
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-5">
+        <div>
+          <span id="intern-code-display" class="font-mono font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded text-xs">SW-2026-0000</span>
+          <h3 id="intern-modal-title" class="text-base font-bold text-slate-900 mt-1.5">Enregistrer un Nouveau Stagiaire</h3>
+        </div>
+        <button onclick="closeInternModal()" class="p-2 text-slate-400 hover:text-slate-700 rounded-lg">
+          <i class="fas fa-times text-sm"></i>
+        </button>
+      </div>
+
+      <form id="intern-form" onsubmit="handleSaveIntern(event)" class="space-y-5">
+        <input type="hidden" id="intern-id-hidden">
+        <input type="hidden" id="intern-photo-data">
+
+        <!-- SECTION 1 : INFORMATIONS PERSONNELLES & ÉTAT CIVIL -->
+        <div class="bg-slate-50 p-4 rounded-lg border border-slate-200 space-y-3">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-[#0055b8] border-b border-slate-200 pb-1.5">
+            1. Informations Personnelles &amp; État Civil
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-bold text-slate-700 uppercase mb-1">Nom de Famille *</label>
+              <input type="text" id="form-nom" required placeholder="Exemple : TAKOUA" class="w-full px-3 py-2 bg-white border border-slate-300 rounded uppercase font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0055b8]">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 uppercase mb-1">Prénoms du Stagiaire *</label>
+              <input type="text" id="form-prenoms" required placeholder="Exemple : Naï Stéphane" class="w-full px-3 py-2 bg-white border border-slate-300 rounded font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0055b8]">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block font-bold text-slate-700 uppercase mb-1">Genre</label>
+              <select id="form-sexe" class="w-full px-3 py-2 bg-white border border-slate-300 rounded font-medium text-slate-800">
+                <option value="M">Masculin</option>
+                <option value="F">Féminin</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 uppercase mb-1">Date de Naissance</label>
+              <input type="date" id="form-date-naissance" class="w-full px-3 py-2 bg-white border border-slate-300 rounded text-slate-800">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 uppercase mb-1">Lieu de Naissance</label>
+              <input type="text" id="form-lieu-naissance" placeholder="Exemple : Maroua" class="w-full px-3 py-2 bg-white border border-slate-300 rounded text-slate-800">
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 uppercase mb-1">Numéro de Téléphone</label>
+            <input type="tel" id="form-telephone" placeholder="+237 6XX XXX XXX" class="w-full px-3 py-2 bg-white border border-slate-300 rounded text-slate-800">
+          </div>
+        </div>
+
+        <!-- SECTION 2 : CURSUS ACADÉMIQUE & FORMATION -->
+        <div class="bg-slate-50 p-4 rounded-lg border border-slate-200 space-y-3">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-[#0055b8] border-b border-slate-200 pb-1.5">
+            2. Cursus Académique &amp; Établissement
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-bold text-slate-700 uppercase mb-1">Université ou Établissement *</label>
+              <input type="text" id="form-universite" required placeholder="Exemple : Université de Maroua" class="w-full px-3 py-2 bg-white border border-slate-300 rounded text-slate-900 font-medium">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 uppercase mb-1">Filière de Spécialisation *</label>
+              <input type="text" id="form-filiere" required placeholder="Exemple : Génie de l'Eau et Assainissement" class="w-full px-3 py-2 bg-white border border-slate-300 rounded text-slate-900 font-medium">
+            </div>
+          </div>
+
+          <!-- Saisie manuelle libre du niveau d'étude sans liste déroulante -->
+          <div>
+            <label class="block font-bold text-slate-700 uppercase mb-1">Niveau d'Étude Actuel (Saisie libre manuelle) *</label>
+            <input type="text" id="form-niveau" required placeholder="Exemple : Master 1, Licence 3, Ingénieur de Travaux..." class="w-full px-3 py-2 bg-white border border-slate-300 rounded text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-[#0055b8]">
+          </div>
+        </div>
+
+        <!-- SECTION 3 : DÉTAILS DU STAGE -->
+        <div class="bg-slate-50 p-4 rounded-lg border border-slate-200 space-y-3">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-[#0055b8] border-b border-slate-200 pb-1.5">
+            3. Informations sur le Stage à Sahel Water
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block font-bold text-slate-700 uppercase mb-1">Date de Début *</label>
+              <input type="date" id="form-date-debut" required class="w-full px-3 py-2 bg-white border border-slate-300 rounded text-slate-800">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 uppercase mb-1">Date de Fin *</label>
+              <input type="date" id="form-date-fin" required class="w-full px-3 py-2 bg-white border border-slate-300 rounded text-slate-800">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 uppercase mb-1">Statut Administratif</label>
+              <select id="form-statut" class="w-full px-3 py-2 bg-white border border-slate-300 rounded font-semibold text-slate-800">
+                <option value="Terminé">Terminé</option>
+                <option value="En cours">En cours</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 uppercase mb-1">Thème ou Sujet des Travaux de Stage</label>
+            <textarea id="form-theme" rows="2" placeholder="Description du thème de stage confié au stagiaire" class="w-full px-3 py-2 bg-white border border-slate-300 rounded text-slate-800"></textarea>
+          </div>
+        </div>
+
+        <!-- SECTION 4 : PHOTOGRAPHIE D'IDENTITÉ -->
+        <div class="bg-slate-50 p-4 rounded-lg border border-slate-200 flex items-center gap-4">
+          <div class="w-16 h-20 border-2 border-slate-300 rounded overflow-hidden bg-white flex-shrink-0 flex items-center justify-center shadow-xs">
+            <img id="intern-photo-preview" src="assets/logo.png" class="w-full h-full object-cover">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 uppercase mb-1">Photographie d'Identité du Stagiaire</label>
+            <input type="file" accept="image/*" onchange="handlePhotoUpload(event)" class="text-[11px] text-slate-600">
+            <p class="text-[10px] text-slate-400 mt-1">Format recommandé : photo portrait claire et lisible</p>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-3 pt-4 border-t border-slate-200">
+          <button type="button" onclick="closeInternModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded font-bold transition">
+            Annuler
+          </button>
+          <button type="submit" class="px-6 py-2 bg-[#0055b8] hover:bg-[#0044aa] text-white rounded font-bold shadow-xs transition">
+            Enregistrer le Stagiaire
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL : SCANNER LE CODE NUMÉRIQUE -->
+  <div id="qr-scanner-modal" class="app-modal fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-lg max-w-md w-full p-5 shadow-2xl relative text-center">
+      <button onclick="closeQrScannerModal()" class="absolute top-3 right-3 text-slate-400 hover:text-slate-700">
+        <i class="fas fa-times"></i>
+      </button>
+
+      <h3 class="text-sm font-bold text-slate-800 uppercase mb-1">Scanner le Code de Vérification Numérique</h3>
+      <p class="text-[11px] text-slate-500 mb-4">Pointez la caméra vers le code figurant sur le document officiel</p>
+
+      <div class="rounded border border-slate-200 bg-black min-h-[240px] flex items-center justify-center overflow-hidden">
+        <div id="qr-reader" class="w-full"></div>
+      </div>
+
+      <div id="scanner-fallback-msg" class="hidden text-xs text-amber-800 bg-amber-50 p-2.5 rounded mt-3 border border-amber-200">
+        Autorisation de la caméra requise. Si celle-ci est refusée, utilisez la recherche manuelle par code.
+      </div>
+
+      <button onclick="closeQrScannerModal()" class="mt-4 text-xs text-slate-500 hover:underline">
+        Fermer
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL : IMPORTATION GROUPÉE PAR FICHIER EXCEL / TABLEUR -->
+  <div id="excel-import-modal" class="app-modal fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-xl max-w-3xl w-full max-h-[92vh] overflow-y-auto border border-slate-200 p-6 shadow-2xl text-xs space-y-5">
+      
+      <!-- En-tête -->
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center text-lg">
+            <i class="fas fa-file-excel"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Importation Groupée de Stagiaires (Fichier Excel)</h3>
+            <p class="text-[11px] text-slate-500">Enregistrez plusieurs stagiaires simultanément à partir d'un fichier .xlsx, .xls ou .csv</p>
+          </div>
+        </div>
+        <button onclick="closeExcelImportModal()" class="p-2 text-slate-400 hover:text-slate-700 rounded-lg">
+          <i class="fas fa-times text-sm"></i>
+        </button>
+      </div>
+
+      <!-- Instructions & Téléchargement du Modèle -->
+      <div class="bg-blue-50 border border-blue-200 p-4 rounded-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div>
+          <div class="font-bold text-[#0055b8] text-xs">Besoin de la structure exacte des colonnes ?</div>
+          <div class="text-[11px] text-slate-600">Téléchargez notre modèle Excel officiel prêt à remplir avec des exemples de stagiaires.</div>
+        </div>
+        <button onclick="downloadExcelTemplate()" class="px-3.5 py-2 bg-[#0055b8] hover:bg-[#0044aa] text-white rounded font-bold text-xs shadow-xs transition flex-shrink-0 flex items-center gap-1.5">
+          <i class="fas fa-download"></i> Télécharger le Modèle Excel
+        </button>
+      </div>
+
+      <!-- Zone de dépôt / Sélection de fichier -->
+      <div id="excel-drop-zone" class="border-2 border-dashed border-slate-300 hover:border-emerald-500 rounded-xl p-8 text-center bg-slate-50 hover:bg-emerald-50/30 transition cursor-pointer" onclick="document.getElementById('excel-file-input').click()">
+        <input type="file" id="excel-file-input" accept=".xlsx, .xls, .csv" onchange="handleExcelFileUpload(event)" class="hidden">
+        <i class="fas fa-cloud-upload-alt text-3xl text-slate-400 mb-2"></i>
+        <div class="font-bold text-slate-800 text-sm">Cliquez pour choisir un fichier ou glissez-le ici</div>
+        <div class="text-slate-500 text-[11px] mt-1">Formats acceptés : Microsoft Excel (.xlsx, .xls) ou Tableur (.csv)</div>
+      </div>
+
+      <!-- Aperçu des données détectées -->
+      <div id="excel-preview-container" class="hidden space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="font-bold text-slate-800 uppercase tracking-wider text-xs">
+            <span id="excel-count-preview" class="text-emerald-600 font-mono text-sm">0</span> Stagiaire(s) Détecté(s)
+          </div>
+          <span class="text-[11px] text-slate-400">Vérifiez les données avant confirmation</span>
+        </div>
+
+        <div class="max-h-60 overflow-y-auto border border-slate-200 rounded-lg">
+          <table class="w-full text-left text-[11px] border-collapse">
+            <thead class="bg-slate-100 text-slate-700 font-bold sticky top-0 border-b border-slate-200">
+              <tr>
+                <th class="p-2">Nom &amp; Prénoms</th>
+                <th class="p-2">Sexe</th>
+                <th class="p-2">Établissement</th>
+                <th class="p-2">Filière</th>
+                <th class="p-2">Période</th>
+                <th class="p-2">Niveau</th>
+                <th class="p-2">Statut</th>
+              </tr>
+            </thead>
+            <tbody id="excel-preview-tbody" class="divide-y divide-slate-100 bg-white"></tbody>
+          </table>
+        </div>
+
+        <div class="p-3 bg-amber-50 rounded border border-amber-200 text-amber-900 text-[11px]">
+          <strong>Note :</strong> Un code d'enregistrement unique officiel (ex: <code>SW-2026-XXXX</code>) sera attribué automatiquement à chaque stagiaire. Vous pourrez ensuite ajouter leurs photos d'identité de façon individuelle depuis la liste des stagiaires.
+        </div>
+      </div>
+
+      <!-- Boutons d'action -->
+      <div class="flex justify-end gap-3 pt-3 border-t border-slate-200">
+        <button type="button" onclick="closeExcelImportModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded font-bold transition">
+          Annuler
+        </button>
+        <button id="excel-confirm-btn" type="button" onclick="confirmExcelImport()" disabled class="px-6 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded font-bold shadow-xs transition flex items-center gap-2">
+          <i class="fas fa-check"></i> Enregistrer Tous les Stagiaires
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MODAL : GUIDE D'INSTALLATION DE L'APPLICATION (PWA) -->
+  <div id="pwa-install-modal" class="app-modal fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-xl max-w-lg w-full max-h-[90vh] overflow-y-auto border border-slate-200 p-6 shadow-2xl text-xs space-y-5">
+      
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-lg bg-blue-50 text-[#0055b8] border border-blue-200 flex items-center justify-center text-lg">
+            <i class="fas fa-download"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Installer l'Application Sahel Water</h3>
+            <p class="text-[11px] text-slate-500">Accédez à la plateforme hors-ligne directement depuis votre écran d'accueil</p>
+          </div>
+        </div>
+        <button onclick="closePwaInstallModal()" class="p-2 text-slate-400 hover:text-slate-700 rounded-lg">
+          <i class="fas fa-times text-sm"></i>
+        </button>
+      </div>
+
+      <!-- Bouton d'installation directe si le navigateur le supporte -->
+      <div id="pwa-direct-install-box" class="p-4 bg-emerald-50 border border-emerald-200 rounded-lg text-center space-y-2">
+        <div class="font-bold text-emerald-800 text-sm">Installation Rapide Disponible</div>
+        <p class="text-emerald-700 text-xs">Cliquez ci-dessous pour installer l'application sur votre appareil en un clic.</p>
+        <button onclick="triggerPwaPrompt()" class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold shadow-md transition inline-flex items-center gap-2">
+          <i class="fas fa-download"></i> Installer Immédiatement
+        </button>
+      </div>
+
+      <!-- Instructions selon l'appareil -->
+      <div class="space-y-3">
+        <div class="font-bold uppercase tracking-wider text-slate-700 text-[11px]">Instructions manuelles par appareil :</div>
+        
+        <!-- Ordinateur PC / Mac -->
+        <div class="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-1">
+          <div class="font-bold text-slate-900 flex items-center gap-2">
+            <i class="fas fa-desktop text-[#0055b8]"></i> Ordinateur (Google Chrome / Microsoft Edge)
+          </div>
+          <p class="text-slate-600">
+            Cliquez sur l'icône d'installation <i class="fas fa-download text-slate-400"></i> située à droite dans la barre d'adresse de votre navigateur, puis confirmez l'installation.
+          </p>
+        </div>
+
+        <!-- Android -->
+        <div class="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-1">
+          <div class="font-bold text-slate-900 flex items-center gap-2">
+            <i class="fab fa-android text-emerald-600"></i> Smartphone Android (Chrome)
+          </div>
+          <p class="text-slate-600">
+            Appuyez sur le menu <i class="fas fa-ellipsis-v text-slate-400"></i> (3 points en haut à droite) et sélectionnez <strong>« Ajouter à l'écran d'accueil »</strong> ou <strong>« Installer l'application »</strong>.
+          </p>
+        </div>
+
+        <!-- iPhone / iPad -->
+        <div class="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-1">
+          <div class="font-bold text-slate-900 flex items-center gap-2">
+            <i class="fab fa-apple text-slate-800"></i> iPhone / iPad (Safari)
+          </div>
+          <p class="text-slate-600">
+            Appuyez sur le bouton <strong>Partager</strong> <i class="fas fa-share-square text-slate-400"></i> en bas de Safari, puis faites défiler et choisissez <strong>« Sur l'écran d'accueil »</strong>.
+          </p>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-2 border-t border-slate-200">
+        <button onclick="closePwaInstallModal()" class="px-5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded font-bold">
+          Fermer
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MODAL DE PARTAGE DE LA PLATEFORME (WHATSAPP, FACEBOOK, LIEN URL, CODE QR) -->
+  <div id="share-modal" class="app-modal fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 hidden no-print">
+    <div class="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 space-y-5 animate-fade-in border border-slate-200">
+      
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-full bg-blue-100 text-[#0055b8] flex items-center justify-center">
+            <i class="fas fa-share-alt"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-slate-900 text-sm">Partager la Plateforme Officielle</h3>
+            <p class="text-[11px] text-slate-500">Diffusion &amp; Accès Rapide Sahel Water</p>
+          </div>
+        </div>
+        <button onclick="closeShareModal()" class="text-slate-400 hover:text-slate-700 p-1">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <!-- Liens rapides de partage Réseaux Sociaux -->
+      <div class="grid grid-cols-2 gap-3">
+        <!-- WhatsApp -->
+        <button onclick="shareViaWhatsApp()" class="flex items-center justify-center gap-2 p-3 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg font-bold text-xs shadow-xs transition">
+          <i class="fab fa-whatsapp text-lg"></i> Partager sur WhatsApp
+        </button>
+        <!-- Facebook -->
+        <button onclick="shareViaFacebook()" class="flex items-center justify-center gap-2 p-3 bg-[#1877F2] hover:bg-[#166fe5] text-white rounded-lg font-bold text-xs shadow-xs transition">
+          <i class="fab fa-facebook-f text-base"></i> Partager sur Facebook
+        </button>
+      </div>
+
+      <!-- Copie directe du lien URL -->
+      <div class="space-y-1.5">
+        <label class="text-[11px] font-bold text-slate-700 uppercase tracking-wider">Lien d'Accès Officiel (URL) :</label>
+        <div class="flex items-center gap-2">
+          <input type="text" id="share-platform-url" readonly class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded text-xs font-mono text-slate-800 select-all">
+          <button onclick="copyShareUrl()" class="px-3.5 py-2 bg-[#0055b8] hover:bg-[#0044aa] text-white text-xs font-bold rounded flex items-center gap-1.5 shrink-0 shadow-xs transition">
+            <i class="fas fa-copy"></i> Copier
+          </button>
+        </div>
+      </div>
+
+      <!-- Code QR de la Plateforme (Scannable & Téléchargeable) -->
+      <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 flex flex-col items-center justify-center space-y-3">
+        <div class="text-[11px] font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+          <i class="fas fa-qrcode text-[#0055b8]"></i> Code QR d'Accès Direct
+        </div>
+        <div id="share-qrcode-box" class="p-2.5 bg-white rounded-lg border border-slate-200 shadow-xs"></div>
+        <div class="text-center">
+          <p class="text-[11px] text-slate-500">Scannez ce code avec la caméra de votre smartphone pour ouvrir le site instantanément.</p>
+          <button onclick="downloadShareQrCode()" class="mt-2 text-xs font-bold text-[#0055b8] hover:underline flex items-center justify-center gap-1 mx-auto">
+            <i class="fas fa-download"></i> Télécharger l'image du Code QR
+          </button>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-2 border-t border-slate-100">
+        <button onclick="closeShareModal()" class="px-5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded font-bold text-xs">
+          Fermer
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- PIED DE PAGE SOMBRE ET SOBRE -->
+  <footer class="bg-slate-900 text-slate-400 py-8 border-t border-slate-800 no-print mt-auto text-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+        
+        <div class="flex items-center gap-3">
+          <div class="bg-white p-1 rounded">
+            <img src="assets/logo.png" alt="Sahel Water" class="h-8 w-auto object-contain">
+          </div>
+          <div>
+            <span class="font-bold text-white block uppercase">Sahel Water Sanitation and Environment</span>
+            <span>Maroua, Région de l'Extrême-Nord, Cameroun</span>
+          </div>
+        </div>
+
+        <div class="flex gap-4 font-medium">
+          <a href="#home" class="hover:text-white">Accueil</a>
+          <a href="#verify" class="hover:text-white">Vérification</a>
+          <a href="#certificate" class="hover:text-white">Attestation</a>
+          <a href="#sheet" class="hover:text-white">Fiche A4</a>
+          <a href="#stats" class="hover:text-white">Statistiques</a>
+          <a href="#settings" class="hover:text-white">Paramètres</a>
+          <a href="#admin" class="text-cyan-400 hover:text-cyan-300">Administration</a>
+        </div>
+
+        <div class="text-slate-500 text-center md:text-right">
+          © 2026 Sahel Water • Système Officiel de Certification
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
